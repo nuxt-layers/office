@@ -1,0 +1,275 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/office",
+  "version": "0.0.0",
+  "classification": "presentation",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Office",
+      "contractVersion": "1",
+      "interfaces": [
+        "office-composition",
+        "office-dashboard",
+        "office-errors",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "OrganisationConsole",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "archetype-definition",
+        "archetype-composition"
+      ],
+      "purpose": "Definition validation in every mode; the section contribution in protected composition"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings",
+        "setting-change",
+        "configuration-revision"
+      ],
+      "purpose": "Presets, limits, revisions and change requests"
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "directory-query"
+      ],
+      "purpose": "Group, tenant and membership standing for protected use"
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Verified caller and assurance for protected use"
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Current access decisions for protected use"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error projection in every mode"
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-formatting"
+      ],
+      "purpose": "Qualified time and freshness for protected use"
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Required when the screens are enabled"
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Shared accessible controls"
+    },
+    {
+      "capability": "Profile",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "profile-server"
+      ],
+      "purpose": "Permitted display names"
+    },
+    {
+      "capability": "Employment",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "engagement-query"
+      ],
+      "purpose": "Engagement detail in the people module"
+    },
+    {
+      "capability": "Job",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "engagement-query"
+      ],
+      "purpose": "Position detail in the people module"
+    },
+    {
+      "capability": "Task",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "work-query"
+      ],
+      "purpose": "Task view in the work module"
+    },
+    {
+      "capability": "Project",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "work-query"
+      ],
+      "purpose": "Project view in the work module"
+    },
+    {
+      "capability": "Location",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "place-registry"
+      ],
+      "purpose": "Selected places"
+    },
+    {
+      "capability": "Facility",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "space-query"
+      ],
+      "purpose": "Operational spaces and restrictions"
+    },
+    {
+      "capability": "Booking",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "availability"
+      ],
+      "purpose": "Availability and reservation destination"
+    },
+    {
+      "capability": "Asset",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "asset-registry"
+      ],
+      "purpose": "Assets module"
+    },
+    {
+      "capability": "PublisherService",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "publication-query"
+      ],
+      "purpose": "Documents module"
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "inbox"
+      ],
+      "purpose": "Alerts module"
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "report-query"
+      ],
+      "purpose": "Reports module"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "evidence-query",
+        "evidence-intake"
+      ],
+      "purpose": "Activity module and required accountable evidence"
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "search-query"
+      ],
+      "purpose": "Free-text discovery"
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Technical diagnostics"
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Metrics and traces"
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./server",
+    "./nuxt",
+    "./messages",
+    "./i18n/en-GB.json",
+    "./help/en-GB",
+    "./resources.json",
+    "./tailwind.css",
+    "./capability"
+  ],
+  "integration": {
+    "composition": "composeOffice",
+    "contract": "CONTRACT.md"
+  }
+}
