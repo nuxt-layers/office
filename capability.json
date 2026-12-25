@@ -120,7 +120,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "engagement-query"
+        "composition-read"
       ],
       "purpose": "Engagement detail in the people module"
     },
@@ -130,7 +130,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "engagement-query"
+        "composition-read"
       ],
       "purpose": "Position detail in the people module"
     },
@@ -140,7 +140,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "work-query"
+        "composition-read"
       ],
       "purpose": "Task view in the work module"
     },
@@ -150,7 +150,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "work-query"
+        "composition-read"
       ],
       "purpose": "Project view in the work module"
     },
@@ -169,7 +169,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "space-query"
+        "composition-read"
       ],
       "purpose": "Operational spaces and restrictions"
     },

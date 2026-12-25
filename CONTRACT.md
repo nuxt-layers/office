@@ -174,6 +174,7 @@ interface OfficeOptions {
 interface DestinationBinding {
   route: string                  // same-site absolute path; no scheme, '//' prefix or '..'
   requiredPermission?: string    // the source's published permission, for hiding navigation only
+  resource?: (caller: OfficeCaller, groupId: Id) => Promise<ResourceDescriptor>   // from the source's facts
 }
 
 interface OfficeCaller {         // built by the server from verified evidence; never from a request body
@@ -182,6 +183,8 @@ interface OfficeCaller {         // built by the server from verified evidence; 
   correlationId: string
   event?: unknown                     // the host request event, for providers that resolve their caller from it
   signal?: AbortSignal
+  assertion: CallerAssertion          // Authorisation's verified caller assertion for this request
+  identityAuthority?: Authority       // Identity's, from its composition; without it 'people' is unavailable
 }
 
 interface OfficePorts {
@@ -215,60 +218,78 @@ Each is optional. A module without its required source is `not-installed`.
 
 ```ts
 interface OfficeSources {
-  memberships?: Pick<ReturnType<typeof getIdentityMemberships>, 'list'>          // people
-  profile?: { lookupProfileDisplayNames: typeof lookupProfileDisplayNames }      // people: names
-  engagements?: EngagementSource                                                 // people: engagement and position
-  tasks?: WorkSource                                                             // work
-  projects?: WorkSource                                                          // work
+  memberships?: Pick<ReturnType<typeof getIdentityMemberships>, 'list'>          // people; needs caller.identityAuthority
+  profile?: { lookupProfileDisplayNames: typeof lookupProfileDisplayNames }      // people: names, purpose 'listing'
+  employment?: EmploymentReadFacet<unknown>                                      // people: assignments
+  job?: JobReadFacet<unknown>                                                    // people: position titles
+  task?: TaskReadFacet<unknown>                                                  // work
+  project?: ProjectReadFacet<unknown>                                            // work
   locations?: Pick<LocationService, 'getPlace' | 'listPlaces'>                   // spaces
-  facilities?: SpaceSource                                                       // spaces: operational spaces
-  booking?: Pick<BookingService, 'searchAvailability'>                           // spaces: availability
+  facility?: FacilityReadFacet<unknown>                                          // spaces: operational spaces
+  booking?: Pick<BookingService, 'searchAvailability'>                           // spaces: availability, filtered by location
   assets?: Pick<AssetService, 'listAssets' | 'getAsset'>                         // assets
   publisher?: { listPublishedDocuments: typeof listPublishedDocuments; siteId: string; types: readonly string[] }  // documents
-  notifications?: Pick<Notifications<unknown>, 'getInbox'>                       // alerts: Notifications' target surface
+  notifications?: Pick<V1.Notifications<unknown>, 'getInbox'>                    // alerts: composed with contractVersion 1
   reporting?: Pick<Reporting, 'asCaller'>                                        // reports
   audit?: Pick<Audit<unknown>, 'query'>                                          // activity
-  search?: Pick<Search<unknown>, 'query'>                                        // searchOffice
+  search?: { service: Pick<Search<unknown>, 'query'>
+    sources: Partial<Record<OfficeModuleId, readonly string[]>> }                // Search source IDs per module
 }
 ```
 
-The named provider types and functions are those providers' published exports. Office maps `OfficeCaller` and the selected scope to each provider's own caller and request types; the host writes no adapter.
+The named provider types and functions are those providers' exports. Office maps `OfficeCaller` and the selected scope to each provider's own caller and request types; the host writes no adapter.
 
-### Receiving ports awaiting a source contract
+### Read facets
 
-Organisation Console, Employment, Job, Task, Project and Facility publish no query that Office can call. The following are **Office-owned requirements, not those owners' interfaces**. They let consumers and test doubles build now. Until an owner publishes a conforming contribution, or this contract is revised to the interface it does publish, operational composition reports the module or feature `not-installed`, except the definition validator, without which protected composition is unavailable. A host MUST NOT write code over an owner's private internals to satisfy them.
+Employment, Job, Task, Project and Facility have no published contract for these reads. Their conceptual designs define the following facets; each owner publishes its own, keeps all authority and derives the actor from the trusted event. Until an owner's implementation is accepted, its feature is `not-installed` in operational composition. Test doubles implement the facet as written.
 
 ```ts
-interface ArchetypeValidator {          // Organisation Console, conceptual operation validateDefinition
-  validateDefinition(input: { definition: OfficeArchetype; contracts: readonly { provider: string; interface: string; version: string }[] },
-    signal?: AbortSignal): Promise<{ valid: boolean; diagnostics: readonly { field?: string; code: string }[] }>
-}
+type ReadCall<E> = { event: E; scope: { installationId: Id; tenantId: Id; groupId: Id }
+  correlationId: string; deadline: Instant; signal?: AbortSignal }
+type ReadPage<T> =
+  | { status: 'verified'; items: readonly T[]; nextCursor?: string; asOf: Instant; revision: Revision
+      coverage: 'complete' | 'partial' | 'unknown' }
+  | { status: 'refused' | 'unavailable' | 'unknown'; code: string }
+type PageInput = { cursor?: string; limit: number /* 1–100 */ }
+type ReadItem = { id: string; label: string; status?: string; due?: Instant; permittedActions: readonly string[] }
 
-interface SourceQuery {
-  tenantId: Id; groupId: Id
-  subjectId: Id                          // the authenticated caller
-  personal: boolean                      // true: the caller's own items only
-  status?: readonly string[]; from?: Instant; to?: Instant
-  sort?: { by: 'deadline' | 'label' | 'updated'; direction: 'asc' | 'desc' }
-  limit: number; cursor?: string
+type AssignmentSummary = ReadItem & { subjectId: Id; positionId?: string; from: string; until?: string }
+interface EmploymentReadFacet<E> {                     // permission employment.read
+  listAssignments(c: ReadCall<E>, i: PageInput & { subjectIds: readonly Id[] /* 1–100 */ }): Promise<ReadPage<AssignmentSummary>>
 }
-interface SourcePage {
-  items: readonly { ref: string; label: string; status?: string; deadline?: Instant; actions?: readonly string[] }[]
-  count?: number                         // only when complete and disclosable
-  nextCursor?: string
-  revision?: string
-  asOf: Instant
-  coverage: 'complete' | 'partial' | 'unknown'
+interface JobReadFacet<E> {                            // job.read
+  listPositions(c: ReadCall<E>, i: PageInput & { positionIds: readonly string[] /* 1–100 */ }): Promise<ReadPage<ReadItem>>
 }
-type SourceAnswer = { outcome: 'ok'; page: SourcePage } | { outcome: 'denied' | 'unavailable' }
-interface SourceReader { read(caller: OfficeCaller, query: SourceQuery, signal: AbortSignal): Promise<SourceAnswer> }
-
-type WorkSource = SourceReader
-type EngagementSource = SourceReader
-interface SpaceSource { read(caller: OfficeCaller, query: SourceQuery & { placeRefs: readonly Id[] }, signal: AbortSignal): Promise<SourceAnswer> }
+type WorkFilter = PageInput & { status?: readonly string[]; dueFrom?: Instant; dueTo?: Instant
+  sort?: 'due' | 'updated' | 'title'; direction?: 'asc' | 'desc' }
+interface TaskReadFacet<E> {                           // tasks:view
+  listMyWork(c: ReadCall<E>, i: WorkFilter): Promise<ReadPage<ReadItem>>     // personal
+  listTasks(c: ReadCall<E>, i: WorkFilter): Promise<ReadPage<ReadItem>>      // group
+}
+interface ProjectReadFacet<E> {                        // project:view
+  listProjects(c: ReadCall<E>, i: WorkFilter & { mine: boolean }): Promise<ReadPage<ReadItem>>
+}
+interface FacilityReadFacet<E> {                       // facility.read, facility.restriction.read
+  listSpaces(c: ReadCall<E>, i: PageInput & { placeRefs: readonly Id[] /* 1–50 */ }): Promise<ReadPage<ReadItem & { placeRef: Id }>>
+  listRestrictions(c: ReadCall<E>, i: PageInput & { placeRefs: readonly Id[] /* 1–50 */ }): Promise<ReadPage<ReadItem & { placeRef: Id }>>
+}
 ```
 
-The source authorises every read. A source that cannot apply `personal` returns `denied` or `unavailable`, never a wider set.
+`ReadItem` maps to `OfficeItem` as `id` → `ref`, `due` → `deadline`, `permittedActions` → `actions`. The `deadline` filter and sort keys of Office map to `due`, `label` to `title`. `refused` is `denied`; `unavailable` and `unknown` are never empty.
+
+### Definition validation
+
+Organisation Console has no published contract; its conceptual design defines the validator and contribution.
+
+```ts
+type ArchetypeValidator = {
+  validateDefinition(input: { definition: unknown; contracts: readonly { provider: string; interface: string; version: string }[] }):
+    | { ok: true; definition: OfficeArchetype }
+    | { ok: false; diagnostics: readonly { field?: string; code: string }[] }
+}
+```
+
+The host includes `{ definitions: [officeRelease.archetype], sections: [officeSection] }` among the selected releases of `composeOrganisationConsole` where it composes the Console.
 
 ### Evidence, diagnostics and signals
 
@@ -352,8 +373,8 @@ interface ConsoleSection {
 }
 
 function resolveOfficeDefinition(version?: string): OfficeResult<OfficeDefinition>
-function validateOfficeDefinition(input: { definition: unknown; values?: unknown }, validator: ArchetypeValidator,
-  signal?: AbortSignal): Promise<{ valid: boolean; diagnostics: readonly OfficeDiagnosticField[] }>
+function validateOfficeDefinition(input: { definition: unknown; values?: unknown }, validator: ArchetypeValidator):
+  { valid: boolean; diagnostics: readonly OfficeDiagnosticField[] }          // synchronous and pure
 interface OfficeDiagnosticField { field?: string; code: string }
 ```
 
@@ -363,14 +384,14 @@ interface OfficeDiagnosticField { field?: string; code: string }
 
 | Module | Shows | Required source | Optional sources | Destinations (owner) |
 |---|---|---|---|---|
-| `people` | Members the caller may see, with permitted names | `memberships` | `profile`, `engagements` | directory, membership, engagement |
-| `work` | Own and permitted group items, priorities, due dates, blockers | `tasks` or `projects` | the other; a selected approval destination | task, project, approval |
-| `spaces` | Selected places and spaces, restrictions, confirmed availability | `locations` | `facilities`, `booking` | place, facility, booking |
+| `people` | Members the caller may see, with permitted names | `memberships` | `profile`, `employment`, `job` | directory, membership, engagement |
+| `work` | Own and permitted group items, due dates and status | `task` or `project` | the other; a selected approval destination | task, project, approval |
+| `spaces` | Selected places and spaces, restrictions, confirmed availability | `locations` | `facility`, `booking` | place, facility, booking |
 | `assets` | Equipment and custody status | `assets` | — | register, asset, handover |
 | `documents` | Current published documents and notices | `publisher` | — | document, editor |
 | `alerts` | Unread and action-required notices | `notifications` | — | inbox, preferences |
 | `reports` | Report definitions and their destinations | `reporting` | — | report, export |
-| `activity` | Attributable evidence the caller may query | `audit` | — | evidence |
+| `activity` | Action, outcome, time and target of evidence the caller may query; actor detail stays in Audit | `audit` | — | evidence |
 
 Each card shows only what its source returned for this caller. Where only a destination is bound, the card offers it without metrics. `reports` lists definitions; running and exporting happen in Reporting. Activity is what Audit discloses, not proof of all activity. Stock is an Inventory destination, never an Office record.
 
@@ -605,7 +626,7 @@ Office declares **no permission, role, grant or policy** of its own.
 | Dashboard, module, search and action operations | The context above, plus each source's own permission for every read and action |
 | `describeOfficeReadiness` | Host restriction to installation operators |
 
-`decide` is used only to hide destinations carrying `requiredPermission`; the source decides again. Membership, title, hierarchy, tenant parentage, booking, asset possession, subscription and platform administration imply nothing. Delegated authority is whatever Authorisation currently decides. Unknown, expired or revoked state fails closed. Sources require any step-up, including phishing-resistant authentication, at their own boundary. There is no cross-tenant view or bulk action.
+`decide(caller.assertion, requiredPermission, await resource(…))` is used only to hide destinations; a destination with `requiredPermission` but no `resource`, or any non-allow answer, is hidden. The source decides again. Membership, title, hierarchy, tenant parentage, booking, asset possession, subscription and platform administration imply nothing. Delegated authority is whatever Authorisation currently decides. Unknown, expired or revoked state fails closed. Sources require any step-up, including phishing-resistant authentication, at their own boundary. There is no cross-tenant view or bulk action.
 
 ## Screens
 
@@ -650,8 +671,8 @@ The host MUST select compatible providers; build `OfficeCaller` only from verifi
 ## You will hit this
 
 - Nothing is active until a preset is effective with `enabled: true`.
-- Protected composition is unavailable until Organisation Console publishes definition validation.
-- `work`, engagement detail and operational spaces stay `not-installed` until their owners publish queries.
+- Protected composition needs an accepted implementation of Organisation Console's definition validation.
+- `work`, assignment detail and operational spaces stay `not-installed` until their owners implement the read facets.
 - A remote or logical Office needs no place, Location or Facility.
 - A booking or a selected place proves neither safe access nor attendance.
 - A setting conflict may come from another preset of the same group.
@@ -659,30 +680,34 @@ The host MUST select compatible providers; build `OfficeCaller` only from verifi
 
 ### Contracts consumed
 
-| Provider and interface | Exchange; information owner | Failure and lifecycle | Reconciliation |
+"Design" means the provider has no published contract for the interaction, so its conceptual design governs and the signature is given above.
+
+| Provider and interface | Exchange; information owner | Failure and lifecycle | Basis |
 |---|---|---|---|
-| Organisation Console `archetype-definition`, `archetype-composition` | Office archetype and section contribution → validation; Console owns the schema | Mandatory; fail closed | **Outstanding:** no contract. Agree the validation signature, how contributions are accepted and `ArchetypeField` |
-| Configuration 2 `setting-declaration`, `effective-settings`, `setting-change`, `revision` | Declarations, effective values, change requests; Configuration | Mandatory; unavailable refuses | Consistent with its target contract |
-| Identity 1 `directory-query`, membership list | Actor, group, members; Identity | Mandatory core; fail closed | Confirm how the membership list takes its viewer when called for Office |
-| Authentication 1 `authentication-assertion` | `AuthenticatedPrincipal`; Authentication | Mandatory | The assertion carries no tenant; the host's verified binding supplies it |
-| Authorisation 5 `access-decision` | Caller, permission, resource → decision | Mandatory; only explicit allow | Its `CallerAssertion` and `ResourceDescriptor` need source-owned facts for destinations |
-| Error Normalisation 1 `normalise-error` | Catalogue and code → safe projection | Always; generic fallback | Consistent |
-| Clock 1 `current-time`, `temporal-formatting` | UTC instant | Protected modes | Consistent |
-| Theme Manager, UI | Semantic theme; shared controls | Presentation only | **Outstanding:** Theme Manager states no single-call host integration |
-| Profile 2 `lookupProfileDisplayNames` | Member IDs → permitted names | Names omitted | Confirm the lookup purpose Office declares |
-| Location 1 `getPlace`, `listPlaces` | Place references → qualified places | Unresolved selected place refused | Consistent |
-| Booking 1 `searchAvailability` | Range → advisory availability | No availability shown | No query of one place's spaces; results are offerings |
-| Facility | Spaces and restrictions | Not installed | **Outstanding:** only a Booking-facing facet is published |
-| Asset 1 `listAssets`, `getAsset` | Filtered assets | Panel unavailable | Consistent |
-| Publisher 2 `listPublishedDocuments` | Published documents of the selected types | Panel unavailable | Office queries by site and owning group |
-| Notifications 1 `getInbox` | Caller's inbox | Panel unavailable | **Outstanding:** its contract holds two differing `Notifications` interfaces; Office uses the target one |
-| Reporting 1 `listDefinitions` | Permitted definitions | Panel unavailable | Consistent |
-| Audit 1 `query`, evidence intake | Evidence summaries; host evidence | Intake may be mandatory | Summaries carry no actor; detail stays in Audit |
-| Search 1 `query` | Text and scope → source-owned results | Exact queries and links remain | Confirm the source identifiers of each module |
-| Employment, Job, Task, Project | Engagement, position and work views | Not installed | **Outstanding:** no published query |
-| Logging, Observability | Diagnostics, signals | Best effort | Host maps the two callbacks |
-| Privacy, Legal Compliance, Policy, Subscription, Workflow | Restrictions, rules, entitlement, approvals | Enforced by the owner or host; a missing mandatory result refuses | No direct Office call |
-| Help, Localisation | Office's help and messages, contributed through the host | Missing help weakens nothing | Contribution envelope as above |
+| Organisation Console `archetype-definition`, `archetype-composition` | Office archetype and section → validation and contribution; Console owns the schema | Mandatory; fail closed | Design |
+| Configuration 2 `setting-declaration`, `effective-settings`, `setting-change`, `revision` | Declarations, effective values, change requests; Configuration | Mandatory; unavailable refuses | Contract |
+| Identity 1 directory, membership list | Actor, group, members with `Authority`; Identity | Mandatory core; fail closed | Contract |
+| Authentication 1 `authentication-assertion` | `AuthenticatedPrincipal`; Authentication. The tenant comes from the host's verified binding | Mandatory | Contract |
+| Authorisation 5 `access-decision` | `CallerAssertion`, permission, `ResourceDescriptor` → decision | Mandatory; only explicit allow | Contract |
+| Error Normalisation 1 `normalise-error` | Catalogue and code → safe projection | Always; generic fallback | Contract |
+| Clock 1 `current-time`, `temporal-formatting` | UTC instant | Protected modes | Contract |
+| Theme Manager, UI | `presentation.css` and semantic classes; shared controls. Office calls no Theme Manager server interface | Presentation only; the bundled default theme applies | Contract |
+| Profile 2 `lookupProfileDisplayNames` | Member IDs and group, purpose `listing` → permitted names | Names omitted | Contract |
+| Employment `composition-read` | Assignments of listed members | Detail omitted | Design |
+| Job `composition-read` | Position titles | Detail omitted | Design |
+| Task, Project `composition-read` | Own and group work | Not installed, or panel unavailable | Design |
+| Facility `composition-read` | Spaces and restrictions of selected places | No space or safety claim | Design |
+| Location 1 `getPlace`, `listPlaces` | Place references → qualified places | Unresolved selected place refused | Contract |
+| Booking 1 `searchAvailability` | Range and `location` → advisory availability of offerings | No availability shown | Contract |
+| Asset 1 `listAssets`, `getAsset` | Filtered assets | Panel unavailable | Contract |
+| Publisher 2 `listPublishedDocuments` | Documents by site, type and owning group | Panel unavailable | Contract |
+| Notifications 1 `getInbox` | Caller's inbox, target surface | Panel unavailable | Contract |
+| Reporting 1 `listDefinitions` | Permitted definitions | Panel unavailable | Contract |
+| Audit 1 `query`, evidence intake | Evidence summaries; host evidence | Intake may be mandatory | Contract |
+| Search 1 `query` | Text, group scope and the host-listed source IDs → results | Exact queries and links remain | Contract |
+| Logging, Observability | The `diagnostics` and `signals` callbacks, mapped by the host | Best effort | Contract |
+| Privacy, Legal Compliance, Policy, Subscription, Workflow | Restrictions, rules, entitlement, approvals | Enforced by the owner or host; a missing mandatory result refuses; no direct Office call | Contract |
+| Help, Localisation | Office's help and messages, contributed through the host | Missing help weakens nothing | Contract |
 
 No source depends on Office, so no initialisation cycle arises.
 

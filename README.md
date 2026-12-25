@@ -30,7 +30,7 @@ Nothing can be installed yet. The [contract](CONTRACT.md#install) defines the in
 
 ## Dependencies
 
-Organisation Console, Configuration, Identity, Authentication, Authorisation, Error Normalisation and Clock are required for protected use. Theme Manager is required with the screens. Every module source is optional. Some sources do not yet publish the queries Office needs; see [what you will hit](CONTRACT.md#you-will-hit-this). Office needs no infrastructure of its own.
+Organisation Console, Configuration, Identity, Authentication, Authorisation, Error Normalisation and Clock are required for protected use. Theme Manager is required with the screens. Every module source is optional. Some sources are specified only by their conceptual designs so far; see [what you will hit](CONTRACT.md#you-will-hit-this). Office needs no infrastructure of its own.
 
 ## Documentation
 

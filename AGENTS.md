@@ -15,7 +15,7 @@ Work within the authorised scope; preserve unrelated work and report evidence, l
 - No database, queue, worker, scheduler, event, durable state, shared cache, search index, evidence store or public HTTP API. The delivery handler is private transport for Office's own components.
 - No permission, role, policy or approval of its own. Sources authorise and commit every operation.
 - Never write a source record or a setting. Settings changes are Configuration change requests submitted by the caller.
-- Never import another artefact's private code. Use published exports; where a source publishes no query, keep the Office-owned receiving port and record the gap. Do not invent the owner's interface.
+- Never import another artefact's private code. Use published exports; where a source has published no contract, use exactly the signature its conceptual design gives, as restated in CONTRACT.md. Do not invent the owner's interface.
 - A change of ownership, classification, module set or dependency needs owner approval in the architecture repository first.
 
 ### Implementation

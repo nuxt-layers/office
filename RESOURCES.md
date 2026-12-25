@@ -14,6 +14,11 @@ Normative. Links follow the latest accepted revision on each default branch; no 
 | Conceptual design | Purpose, behaviour, boundaries and acceptance conditions | [compositions-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/compositions/office/compositions-record.md) |
 | Conceptual descriptor | Declared relationships | [artefact.json](https://github.com/nuxt-layers/architecture/blob/master/docs/compositions/office/artefact.json) |
 | Organisation Console design | Definition dialect, validation and section contribution | [compositions-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/compositions/organisation-console/compositions-record.md) |
+| Employment design | Composition read facet | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/employment/capability-record.md) |
+| Job design | Composition read facet | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/job/capability-record.md) |
+| Task design | Composition read facet | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/task/capability-record.md) |
+| Project design | Composition read facet | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/project/capability-record.md) |
+| Facility design | Composition read facet | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/facility/capability-record.md) |
 | Declaration schemas | Manifest, infrastructure and toolchain shapes | [README.md](https://github.com/nuxt-layers/architecture/blob/master/schemas/README.md) |
 | Responsibility boundaries | Ownership between artefacts | [responsibility-boundaries.md](https://github.com/nuxt-layers/architecture/blob/master/docs/architecture/responsibility-boundaries.md) |
 | Application composition | Host assembly | [application-composition.md](https://github.com/nuxt-layers/architecture/blob/master/docs/architecture/application-composition.md) |
@@ -51,7 +56,7 @@ Normative. Office requires no infrastructure of its own; providers' resources fo
 
 ## Consumed contracts
 
-Normative for the interaction named in CONTRACT.md. A published contract is not evidence of an available or accepted provider. Organisation Console and Content Editor had published none.
+Normative for the interaction named in CONTRACT.md. A published contract is not evidence of an available or accepted provider. Organisation Console and Content Editor had published none; where a contract does not cover the interaction, the design row above governs.
 
 | Entry | Relied on for | Verified reference |
 |---|---|---|
@@ -64,12 +69,12 @@ Normative for the interaction named in CONTRACT.md. A published contract is not 
 | Theme Manager contract | Effective theme | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) |
 | UI contract | Shared components | [CONTRACT.md](https://github.com/nuxt-layers/ui/blob/master/CONTRACT.md) |
 | Profile contract | Display names | [CONTRACT.md](https://github.com/nuxt-layers/profile/blob/master/CONTRACT.md) |
-| Employment contract | Recorded gap: engagement query | [CONTRACT.md](https://github.com/nuxt-layers/employment/blob/master/CONTRACT.md) |
-| Job contract | Recorded gap: position query | [CONTRACT.md](https://github.com/nuxt-layers/job/blob/master/CONTRACT.md) |
-| Task contract | Recorded gap: work query | [CONTRACT.md](https://github.com/nuxt-layers/task/blob/master/CONTRACT.md) |
-| Project contract | Recorded gap: work query | [CONTRACT.md](https://github.com/nuxt-layers/project/blob/master/CONTRACT.md) |
+| Employment contract | Published facets only; reads follow the design | [CONTRACT.md](https://github.com/nuxt-layers/employment/blob/master/CONTRACT.md) |
+| Job contract | Published facets only; reads follow the design | [CONTRACT.md](https://github.com/nuxt-layers/job/blob/master/CONTRACT.md) |
+| Task contract | Published facets only; reads follow the design | [CONTRACT.md](https://github.com/nuxt-layers/task/blob/master/CONTRACT.md) |
+| Project contract | Published facets only; reads follow the design | [CONTRACT.md](https://github.com/nuxt-layers/project/blob/master/CONTRACT.md) |
 | Location contract | Place queries | [CONTRACT.md](https://github.com/nuxt-layers/location/blob/master/CONTRACT.md) |
-| Facility contract | Recorded gap: space query | [CONTRACT.md](https://github.com/nuxt-layers/facility/blob/master/CONTRACT.md) |
+| Facility contract | Published facets only; reads follow the design | [CONTRACT.md](https://github.com/nuxt-layers/facility/blob/master/CONTRACT.md) |
 | Booking contract | Availability query | [CONTRACT.md](https://github.com/nuxt-layers/booking/blob/master/CONTRACT.md) |
 | Asset contract | Asset queries | [CONTRACT.md](https://github.com/nuxt-layers/asset/blob/master/CONTRACT.md) |
 | Publisher contract | Published document listing | [CONTRACT.md](https://github.com/nuxt-layers/publisher/blob/master/CONTRACT.md) |
